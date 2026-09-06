@@ -19,8 +19,10 @@ assert.match(digest ?? '', /^[a-f0-9]{64}$/);
 assert.match(buildId ?? '', /^[a-f0-9]{12}-[a-f0-9]{12}$/);
 const results = resolve('results');
 mkdirSync(results, { recursive: true });
-const data = join(homedir(), 'Library/Application Support/Mast');
+// Electron derives userData from package.json's lowercase name, "mast".
+const data = join(homedir(), 'Library/Application Support/mast');
 assert.equal(existsSync(data), false, 'Mast profile must be fresh');
+assert.equal(existsSync(join(homedir(), 'Library/Application Support/Mast')), false, 'No earlier Mast profile');
 const dmg = join(results, `Mast-${version}.dmg`);
 const mount = join(process.env.RUNNER_TEMP, 'mast-installer');
 const installed = join(homedir(), 'Applications/Mast.app');
