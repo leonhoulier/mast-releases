@@ -58,7 +58,7 @@ try {
     app = await electron.launch({ executablePath: join(installed, 'Contents/MacOS/Mast'), env, timeout: 90_000 });
     const identity = await app.evaluate(({ app }) => ({ version: app.getVersion(), packaged: app.isPackaged,
       arch: process.arch, userData: app.getPath('userData'),
-      build: require('node:fs').readFileSync(require('node:path').join(app.getAppPath(), 'out/main/build-info.json'), 'utf8') }));
+      build: process.getBuiltinModule('fs').readFileSync(process.getBuiltinModule('path').join(app.getAppPath(), 'out/main/build-info.json'), 'utf8') }));
     assert.equal(identity.version, version); assert.equal(identity.packaged, true);
     assert.equal(identity.arch, process.arch); assert.equal(identity.userData, data);
     assert.equal(JSON.parse(identity.build).buildId, buildId);
