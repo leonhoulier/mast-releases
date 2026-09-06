@@ -1,0 +1,7 @@
+{
+  "name": "mast-release-verification",
+  "private": true,
+  "type": "module",
+  "scripts": { "smoke": "node scripts/packaged-smoke.mjs" },
+  "devDependencies": { "@playwright/test": "1.62.1" }
+}

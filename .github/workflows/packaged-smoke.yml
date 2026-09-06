@@ -1,0 +1,49 @@
+name: Verify packaged Mast
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version (for example 1.4.0)
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 of the notarized DMG
+        required: true
+        type: string
+      build_id:
+        description: Expected embedded source build ID
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  installer:
+    name: Installer on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Download, verify, install, onboard and relaunch
+        run: npm run smoke
+        env:
+          MAST_VERSION: ${{ inputs.version }}
+          MAST_DMG_SHA256: ${{ inputs.sha256 }}
+          MAST_BUILD_ID: ${{ inputs.build_id }}
+      - name: Preserve installation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installer-${{ matrix.runner }}
+          path: results/
+          retention-days: 30
