@@ -80,7 +80,7 @@ try {
   const settings = await page.evaluate(() => window.mast.getSettings());
   assert.equal(settings.onboardingCompleted, true); assert.equal(settings.telemetry.enabled, false);
   receipt.checks.push('real packaged onboarding saves without granting Full Disk Access; diagnostics remain off');
-  const fixture = join(homedir(), 'projects/mast-preview-smoke');
+  const fixture = join(process.env.RUNNER_TEMP, 'mast-preview-smoke');
   assert.equal(existsSync(fixture), false);
   mkdirSync(fixture, { recursive: true });
   writeFileSync(join(fixture, 'package.json'), JSON.stringify({ name: 'mast-preview-smoke', private: true, scripts: { dev: 'node server.cjs' } }));
@@ -92,7 +92,14 @@ process.on('SIGTERM',()=>server.close(()=>process.exit(0)));
   run('git', ['-C', fixture, 'init']);
   run('git', ['-C', fixture, 'add', '.']);
   run('git', ['-C', fixture, '-c', 'user.name=Mast QA', '-c', 'user.email=qa@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-m', 'Disposable preview fixture']);
-  await page.evaluate(dir => window.mast.updateSettings({ watchedDirsOverride: [dir], scanningPaused: false }), fixture);
+  // Exercise Mast's folder-picker authorization: a renderer cannot simply
+  // add arbitrary scan roots through settings IPC. Stub only the native
+  // dialog selection on this disposable runner, then use the real UI/IPC.
+  await app.evaluate(({ dialog }, dir) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] }); }, fixture);
+  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Add folder…', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.mast.getSettings()).then(s => s.watchedDirsOverride), { timeout: 15_000 }).toEqual([fixture]);
+  await page.getByRole('button', { name: 'Back to main panel', exact: true }).click();
   await page.evaluate(() => window.mast.refreshDiscovery());
   await page.evaluate(() => window.mast.forceRescanGit());
   await page.getByRole('textbox', { name: 'Search projects', exact: true }).fill('mast-preview-smoke');
